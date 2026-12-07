@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- A stand-in for Zulip's web app: same textarea ids/classes and the same
+     upload behaviour (placeholder first, then the final link), so the
+     extension can be exercised without a real server. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fake Zulip</title>
+    <style>
+      body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #f6f7f9; color: #222; }
+      #feed { padding: 16px 24px 260px; }
+      .message { padding: 10px 12px; margin-bottom: 8px; background: #fff; border-radius: 6px; }
+      .message-edit-textbox { position: relative; }
+      textarea { display: block; width: 100%; box-sizing: border-box; padding: 8px; font: inherit; border: 1px solid #c8ccd4; border-radius: 4px; }
+      .message_edit_content { height: 90px; resize: vertical; }
+      #compose { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px; background: #fff; border-top: 1px solid #d5d9e0; }
+      #message-content-container { position: relative; }
+      #compose-textarea { height: 110px; resize: none; line-height: normal; }
+      .composebox-buttons { position: absolute; top: 6px; right: 8px; }
+      #status { position: fixed; top: 8px; right: 12px; font-size: 12px; color: #666; }
+    </style>
+  </head>
+  <body>
+    <div id="page-params" hidden></div>
+    <div id="status">compose: open</div>
+    <div id="feed">
+      <div class="message">An earlier message.</div>
+      <div class="message" id="editable">
+        <button id="edit" type="button">Edit this message</button>
+      </div>
+    </div>
+    <div id="compose">
+      <div class="messagebox">
+        <div id="message-content-container">
+          <textarea class="new_message_textarea message-textarea" id="compose-textarea" placeholder="Compose your message here"></textarea>
+          <div class="composebox-buttons"><button type="button">⤢</button></div>
+        </div>
+      </div>
+    </div>
+    <script>
+      let uploads = 0;
+      window.closedByOutsideClick = false;
+      window.closedByEscape = false;
+
+      // Like Zulip: placeholder now, final link later, and the swap is done
+      // by assigning .value with no input event.
+      document.addEventListener("paste", (event) => {
+        const textarea = event.target.closest?.("textarea");
+        const files = [...(event.clipboardData?.files ?? [])];
+        if (!textarea || files.length === 0) return;
+        event.preventDefault();
+        for (const file of files) {
+          const placeholder = `[Uploading ${file.name}…]()`;
+          textarea.value += placeholder;
+          const id = ++uploads;
+          setTimeout(() => {
+            const link = `![${file.name}](/user_uploads/2/ab/upload${id}/${file.name})`;
+            textarea.value = textarea.value.replace(placeholder, link);
+          }, window.uploadDelay ?? 900);
+        }
+      });
+
+      // Like Zulip: clicking outside the compose box, or pressing Escape, closes it.
+      document.addEventListener("click", (event) => {
+        if (!event.target.closest("#compose, button, .message_edit")) {
+          window.closedByOutsideClick = true;
+          document.getElementById("status").textContent = "compose: closed by outside click";
+        }
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          window.closedByEscape = true;
+          document.getElementById("status").textContent = "compose: closed by Escape";
+        }
+      });
+
+      document.getElementById("edit").addEventListener("click", () => {
+        document.getElementById("editable").innerHTML = `
+          <div class="message_edit"><div class="message_edit_form">
+            <div class="message-edit-textbox">
+              <textarea class="message_edit_content message-textarea">Look at this ![before.png](/user_uploads/2/cd/existing/before.png) and [notes.pdf](/user_uploads/2/cd/doc/notes.pdf) and ![cat](https://example.com/cat.png)</textarea>
+            </div>
+          </div></div>`;
+      });
+    </script>
+  </body>
+</html>

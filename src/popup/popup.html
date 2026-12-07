@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Zulip Utils</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <img src="../../icons/icon-48.png" alt="" width="24" height="24" />
+      <h1>Zulip Utils</h1>
+    </header>
+
+    <section id="site" class="site" aria-live="polite">
+      <p id="site-status" class="site-status"></p>
+      <p id="site-hint" class="site-hint" hidden></p>
+      <button id="site-action" type="button" hidden></button>
+    </section>
+
+    <h2>Utilities</h2>
+    <ul id="utils" class="utils"></ul>
+
+    <script src="../shared/registry.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>
