@@ -299,10 +299,133 @@ try {
     await waitFor(async () => (await chips.count()) === 2);
   });
 
+  // --- pinned messages ------------------------------------------------------
+  const row = (id) => page.locator(`.message_row[data-message-id="${id}"]`);
+  const pinButton = (id) => row(id).locator(".zu-pin-button");
+  const pinToggles = page.locator(".message_header .zu-pin-toggle");
+  const panel = page.locator("#zulip-utils-pins-layer .panel");
+  const pin = async (id) => {
+    await row(id).hover();
+    await pinButton(id).click();
+  };
+
+  await step("every topic header gets a pin menu button, direct messages do not", async () => {
+    await page.fill("#compose-textarea", "");
+    await waitFor(async () => (await pinToggles.count()) === 2);
+    assert.equal(await page.locator(".message_header_private_message .zu-pin-toggle").count(), 0);
+    assert.equal(await pinToggles.first().getAttribute("aria-label"), "Pinned messages");
+  });
+
+  await step("hovering a message shows a pin button without moving the text", async () => {
+    const before = await row(102).locator(".message_content").boundingBox();
+    assert.equal(await pinButton(102).count(), 0, "not added until hovered");
+    await row(102).hover();
+    await pinButton(102).waitFor();
+    const after = await row(102).locator(".message_content").boundingBox();
+    assert.deepEqual(after, before, "message text keeps its size and position");
+    const button = await pinButton(102).boundingBox();
+    const reaction = await row(102).locator(".reaction_button").boundingBox();
+    assert.ok(button.x + button.width <= reaction.x + 1, "pin sits to the left of Zulip's own buttons");
+    await row(301).hover();
+    assert.equal(await pinButton(301).count(), 0, "no pin button on direct messages");
+  });
+
+  await step("clicking the pin pins the message, and only does that", async () => {
+    await pin(101);
+    await waitFor(async () => /zu-pinned/.test(await pinButton(101).getAttribute("class")));
+    assert.equal(await pinButton(101).getAttribute("aria-pressed"), "true");
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (1)");
+    assert.equal(await pinToggles.first().locator(".zu-pin-count").textContent(), "1");
+    assert.equal(await pinToggles.nth(1).getAttribute("aria-label"), "Pinned messages", "other topics are unaffected");
+    assert.equal(await page.evaluate(() => window.replyOpened), false, "did not open a reply");
+    await page.mouse.move(600, 650);
+    assert.equal(await pinButton(101).evaluate((node) => getComputedStyle(node).opacity), "1", "stays visible when not hovered");
+  });
+
+  await step("the topic's pin menu lists pinned messages with a preview", async () => {
+    await pin(102); // a follow-up message: the sender comes from the message above
+    await pinToggles.first().click();
+    await panel.waitFor();
+    assert.equal(await page.evaluate(() => window.narrowed), false, "did not narrow to the topic");
+    const items = panel.locator(".item");
+    assert.equal(await items.count(), 2);
+    assert.equal(await items.nth(0).locator(".sender").textContent(), "Priya Raman");
+    assert.match(await items.nth(0).locator(".text").textContent(), /^Staging credentials rotate every Monday/);
+    assert.match(await items.nth(0).locator(".when").textContent(), /^Dec \d, 10:28 AM$/);
+    assert.equal(await items.nth(1).locator(".sender").textContent(), "Priya Raman");
+    assert.match(await items.nth(1).locator(".text").textContent(), /^This follow-up message is long/);
+    const [box, toggle] = [await panel.boundingBox(), await pinToggles.first().boundingBox()];
+    assert.ok(box.y >= toggle.y + toggle.height, "menu drops down below the button");
+    await shot(page, "6-pins-menu");
+  });
+
+  await step("another topic has its own, empty menu", async () => {
+    await pinToggles.nth(1).click();
+    await waitFor(async () => /Nothing pinned/.test((await panel.textContent()) ?? ""));
+    assert.equal(await panel.locator(".item").count(), 0);
+    await page.keyboard.press("Escape");
+    await waitFor(async () => (await panel.count()) === 0);
+    assert.equal(await page.evaluate(() => window.closedByEscape), false, "Escape closed only the menu");
+  });
+
+  await step("clicking a pinned message goes to it", async () => {
+    await pinToggles.first().click();
+    await panel.locator(".item").nth(1).click();
+    await waitFor(async () => (await page.evaluate(() => location.hash)) === "#narrow/channel/7-learning/topic/datafold/near/102");
+    assert.equal(await panel.count(), 0, "menu closes");
+  });
+
+  await step("pins survive a reload and Zulip re-rendering the list", async () => {
+    await page.reload();
+    await page.click("#edit"); // later steps expect the edit box to be open again
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (2)");
+    await waitFor(async () => (await page.locator(".zu-pin-button.zu-pinned").count()) === 2);
+    await page.evaluate(() => window.renderMessages());
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (2)");
+    await waitFor(async () => (await page.locator(".zu-pin-button.zu-pinned").count()) === 2);
+  });
+
+  await step("pins stay with a topic when it is marked resolved", async () => {
+    await page.evaluate(() => window.renderMessages("✔ datafold"));
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (2)");
+    await pinToggles.first().click();
+    assert.equal(await panel.locator(".item").count(), 2);
+    assert.match(await panel.locator(".title").textContent(), /in datafold$/);
+  });
+
+  await step("a message can be unpinned from the menu or from its own button", async () => {
+    await panel.locator("li").first().hover();
+    await panel.locator(".unpin").first().click();
+    await waitFor(async () => (await panel.locator(".item").count()) === 1);
+    assert.doesNotMatch(await pinButton(101).getAttribute("class"), /zu-pinned/);
+    await page.keyboard.press("Escape");
+    await pin(102);
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages");
+    assert.equal(await page.locator(".zu-pin-button.zu-pinned").count(), 0);
+    await pin(103);
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (1)");
+  });
+
+  await step("each utility has its own switch; switching pins off removes every trace", async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
+    const toggle = popup.getByRole("switch", { name: /Pin messages/ });
+    assert.equal(await toggle.isChecked(), true);
+    await toggle.click();
+    await waitFor(async () => (await page.locator(".zu-pin-button, .zu-pin-toggle, #zulip-utils-pins-layer, #zulip-utils-pins-style").count()) === 0);
+    assert.equal(await page.locator("#zulip-utils-layer").count(), 1, "image preview keeps running");
+    await toggle.click();
+    await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (1)");
+    await waitFor(async () => (await page.locator(".zu-pin-button.zu-pinned").count()) === 1);
+    await popup.close();
+    await page.fill("#compose-textarea", "![a.png](/user_uploads/2/ab/a/a.png)");
+    await waitFor(async () => (await chips.count()) === 2);
+  });
+
   await step("the popup toggle turns the utility off and on without a reload", async () => {
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${extensionId}/src/popup/popup.html`);
-    const toggle = popup.getByRole("switch");
+    const toggle = popup.getByRole("switch", { name: /Image preview/ });
     assert.equal(await toggle.isChecked(), true);
     await shot(popup, "5-popup");
     await toggle.click();

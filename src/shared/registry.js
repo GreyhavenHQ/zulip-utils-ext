@@ -12,6 +12,13 @@
         "Shows a small thumbnail in front of each image link while you write or edit a message. Hover it to see the full image.",
       defaultEnabled: true,
     },
+    {
+      id: "pinnedMessages",
+      title: "Pin messages to a topic",
+      description:
+        "Adds a pin button to each message and a pin menu to the topic header that lists that topic's pinned messages. Pins are personal and saved in this browser.",
+      defaultEnabled: true,
+    },
   ];
 
   const STORAGE_KEY = "enabledUtils";

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+  <rect width="1200" height="700" fill="#10141c"/>
+  <text x="56" y="76" fill="#e8ecf4" font-size="30" font-weight="600">API latency (p95)</text>
+  <text x="56" y="110" fill="#8892a6" font-size="18">Last 6 hours · production</text>
+  <g>
+    <rect x="770" y="44" width="180" height="78" rx="10" fill="#19202c"/>
+    <text x="790" y="74" fill="#8892a6" font-size="15">Now</text>
+    <text x="790" y="106" fill="#6ee7a8" font-size="26" font-weight="600">182 ms</text>
+    <rect x="966" y="44" width="180" height="78" rx="10" fill="#19202c"/>
+    <text x="986" y="74" fill="#8892a6" font-size="15">Before deploy</text>
+    <text x="986" y="106" fill="#f4a261" font-size="26" font-weight="600">410 ms</text>
+  </g>
+  <g stroke="#232c3b" stroke-width="1">
+    <line x1="56" y1="200" x2="1146" y2="200"/><line x1="56" y1="310" x2="1146" y2="310"/>
+    <line x1="56" y1="420" x2="1146" y2="420"/><line x1="56" y1="530" x2="1146" y2="530"/>
+    <line x1="56" y1="640" x2="1146" y2="640"/>
+  </g>
+  <g fill="#6b7689" font-size="14">
+    <text x="56" y="192">500 ms</text><text x="56" y="302">400 ms</text><text x="56" y="412">300 ms</text><text x="56" y="522">200 ms</text>
+    <text x="56" y="668">06:00</text><text x="420" y="668">08:00</text><text x="784" y="668">10:00</text><text x="1100" y="668">12:00</text>
+  </g>
+  <line x1="640" y1="170" x2="640" y2="640" stroke="#5b6ef0" stroke-width="2" stroke-dasharray="6 6"/>
+  <text x="652" y="186" fill="#9aa8ff" font-size="15">cache deploy</text>
+  <path d="M56 318 L110 300 L164 326 L218 292 L272 308 L326 280 L380 302 L434 286 L488 314 L542 290 L596 304 L640 298 L694 420 L748 498 L802 520 L856 536 L910 528 L964 544 L1018 538 L1072 548 L1146 542 L1146 640 L56 640 Z" fill="#5b6ef0" fill-opacity="0.16"/>
+  <path d="M56 318 L110 300 L164 326 L218 292 L272 308 L326 280 L380 302 L434 286 L488 314 L542 290 L596 304 L640 298 L694 420 L748 498 L802 520 L856 536 L910 528 L964 544 L1018 538 L1072 548 L1146 542" fill="none" stroke="#7c8cff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

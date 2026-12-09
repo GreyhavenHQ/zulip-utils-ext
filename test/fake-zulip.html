@@ -18,12 +18,29 @@
       #compose-textarea { height: 110px; resize: none; line-height: normal; }
       .composebox-buttons { position: absolute; top: 6px; right: 8px; }
       #status { position: fixed; top: 8px; right: 12px; font-size: 12px; color: #666; }
+
+      /* Message list, following Zulip's structure and the layout rules that matter here. */
+      .recipient_row { margin-bottom: 14px; background: #fff; border-radius: 7px; }
+      .message-header-contents { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 6px; height: 28px; padding: 0 10px; background: #e8ecfb; border-radius: 7px 7px 0 0; }
+      .message_header a { color: inherit; text-decoration: none; font-weight: 600; }
+      .recipient_bar_controls { display: flex; align-items: center; }
+      .recipient_bar_controls button { border: 0; background: none; font: inherit; }
+      .messagebox-content { display: grid; grid-template-columns: minmax(0, 1fr) max-content 8px max-content; grid-template-areas: "message controls . time"; padding: 3px 10px; }
+      .messagebox-includes-sender .messagebox-content { grid-template-areas: "sender controls . time" "message . . ."; }
+      .message_sender { grid-area: sender; font-weight: 600; }
+      .message_content { grid-area: message; }
+      .message_content p { margin: 0; }
+      .message-time { grid-area: time; color: #777; font-size: 12px; text-decoration: none; }
+      .message_controls { grid-area: controls; align-self: stretch; display: flex; align-items: center; line-height: 1; }
+      .message_control_button { flex: 1 0 0; display: flex; padding: 0 3px; opacity: 0; visibility: hidden; }
+      .messagebox:hover .message_controls > .message_control_button { opacity: 1; visibility: visible; }
     </style>
   </head>
   <body>
     <div id="page-params" hidden></div>
     <div id="status">compose: open</div>
     <div id="feed">
+      <div id="message-list"></div>
       <div class="message">An earlier message.</div>
       <div class="message" id="editable">
         <button id="edit" type="button">Edit this message</button>
@@ -72,6 +89,65 @@
           window.closedByEscape = true;
           document.getElementById("status").textContent = "compose: closed by Escape";
         }
+      });
+
+      // --- message list ---------------------------------------------------
+      const controls = `
+        <div class="message_controls no-select">
+          <div class="reaction_button message_control_button">🙂</div>
+          <div class="actions_hover message_control_button">⋮</div>
+          <div class="star_container message_control_button empty-star">☆</div>
+        </div>`;
+      const message = (id, sender, time, text, href, extra = "") => `
+        <div class="message_row ${sender ? "messagebox-includes-sender" : ""} ${extra}" id="message-row-1-${id}" data-message-id="${id}" role="listitem">
+          <div class="messagebox"><div class="messagebox-content">
+            <span class="message_sender">${sender ? `<span class="sender_name"><span class="sender_name_text"> ${sender} </span></span>` : ""}</span>
+            <a href="${href}/near/${id}" class="message-time">${time}</a>
+            ${controls}
+            <div class="message_content rendered_markdown"><p>${text}</p></div>
+          </div></div>
+        </div>`;
+      const header = (streamId, channel, topic) => `
+        <div class="message_header message_header_stream" data-stream-id="${streamId}" data-topic-name="${topic}">
+          <div class="message-header-contents">
+            <a class="message_label_clickable narrows_by_recipient stream_label" href="#narrow/channel/${streamId}-${channel}"><span class="message-header-stream-name">${channel}</span></a>
+            <span class="stream_topic"><a class="message_label_clickable narrows_by_topic" href="#narrow/channel/${streamId}-${channel}/topic/${topic.replace("✔ ", "")}"><span class="stream-topic-inner">${topic}</span></a></span>
+            <span class="recipient_bar_controls no-select">
+              <span class="topic_edit"></span>
+              <button type="button" class="recipient-bar-control recipient-bar-copy-link-to-topic icon-button">🔗</button>
+              <button type="button" class="recipient-bar-control recipient-row-topic-menu icon-button">⋮</button>
+            </span>
+            <span class="recipient_row_date"><time datetime="2026-12-05T12:00:00.000Z">Dec 5</time></span>
+          </div>
+        </div>`;
+      const long = "This follow-up message is long enough to wrap onto a second line, so the test can tell whether showing the pin button on hover changes how the text is laid out, which it must not. ".repeat(2);
+      // Called again by the tests to imitate Zulip re-rendering the list.
+      window.renderMessages = (firstTopic = "datafold") => {
+        const datafold = `#narrow/channel/7-learning/topic/datafold`;
+        document.getElementById("message-list").innerHTML = `
+          <div class="recipient_row">
+            ${header(7, "learning", firstTopic)}
+            ${message(101, "Priya Raman", "10:28 AM", "Staging credentials rotate every Monday; the new ones are in the vault.", datafold)}
+            ${message(102, "", "10:29 AM", long, datafold)}
+            ${message(103, "Tomás Vidal", "10:31 AM", "Runbook for the nightly sync lives in the wiki.", datafold)}
+          </div>
+          <div class="recipient_row">
+            ${header(7, "learning", "onboarding")}
+            ${message(201, "Priya Raman", "11:02 AM", "Welcome! Start with the setup guide.", "#narrow/channel/7-learning/topic/onboarding")}
+          </div>
+          <div class="recipient_row">
+            <div class="message_header message_header_private_message"><div class="message-header-contents">You and Tomás Vidal</div></div>
+            ${message(301, "Tomás Vidal", "11:15 AM", "Lunch?", "#narrow/dm/9-Tom", "private-message")}
+          </div>`;
+      };
+      window.renderMessages();
+
+      // Like Zulip: clicking a message opens a reply, clicking a topic header narrows to it.
+      window.replyOpened = false;
+      window.narrowed = false;
+      document.addEventListener("click", (event) => {
+        if (event.target.closest?.(".message_row")) window.replyOpened = true;
+        if (event.target.closest?.(".message_header")) window.narrowed = true;
       });
 
       document.getElementById("edit").addEventListener("click", () => {

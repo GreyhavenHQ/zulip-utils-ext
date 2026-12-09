@@ -9,7 +9,7 @@ const FILES = STATIC_SCRIPT.js;
 let queue = Promise.resolve();
 
 function syncRegistration() {
-  queue = queue.then(doSync).catch((error) => console.warn("Zulip Utils:", error));
+  queue = queue.then(doSync).catch((error) => console.warn("Utils for Zulip:", error));
   return queue;
 }
 
