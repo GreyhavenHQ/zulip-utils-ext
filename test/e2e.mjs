@@ -371,7 +371,7 @@ try {
   await step("clicking a pinned message goes to it", async () => {
     await pinToggles.first().click();
     await panel.locator(".item").nth(1).click();
-    await waitFor(async () => (await page.evaluate(() => location.hash)) === "#narrow/channel/7-learning/topic/datafold/near/102");
+    await waitFor(async () => (await page.evaluate(() => location.hash)) === "#narrow/channel/7-engineering/topic/deploys/near/102");
     assert.equal(await panel.count(), 0, "menu closes");
   });
 
@@ -386,11 +386,11 @@ try {
   });
 
   await step("pins stay with a topic when it is marked resolved", async () => {
-    await page.evaluate(() => window.renderMessages("✔ datafold"));
+    await page.evaluate(() => window.renderMessages("✔ deploys"));
     await waitFor(async () => (await pinToggles.first().getAttribute("aria-label")) === "Pinned messages (2)");
     await pinToggles.first().click();
     assert.equal(await panel.locator(".item").count(), 2);
-    assert.match(await panel.locator(".title").textContent(), /in datafold$/);
+    assert.match(await panel.locator(".title").textContent(), /in deploys$/);
   });
 
   await step("a message can be unpinned from the menu or from its own button", async () => {

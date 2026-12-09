@@ -122,18 +122,18 @@
         </div>`;
       const long = "This follow-up message is long enough to wrap onto a second line, so the test can tell whether showing the pin button on hover changes how the text is laid out, which it must not. ".repeat(2);
       // Called again by the tests to imitate Zulip re-rendering the list.
-      window.renderMessages = (firstTopic = "datafold") => {
-        const datafold = `#narrow/channel/7-learning/topic/datafold`;
+      window.renderMessages = (firstTopic = "deploys") => {
+        const deploys = `#narrow/channel/7-engineering/topic/deploys`;
         document.getElementById("message-list").innerHTML = `
           <div class="recipient_row">
-            ${header(7, "learning", firstTopic)}
-            ${message(101, "Priya Raman", "10:28 AM", "Staging credentials rotate every Monday; the new ones are in the vault.", datafold)}
-            ${message(102, "", "10:29 AM", long, datafold)}
-            ${message(103, "Tomás Vidal", "10:31 AM", "Runbook for the nightly sync lives in the wiki.", datafold)}
+            ${header(7, "engineering", firstTopic)}
+            ${message(101, "Priya Raman", "10:28 AM", "Staging credentials rotate every Monday; the new ones are in the vault.", deploys)}
+            ${message(102, "", "10:29 AM", long, deploys)}
+            ${message(103, "Tomás Vidal", "10:31 AM", "Runbook for the nightly sync lives in the wiki.", deploys)}
           </div>
           <div class="recipient_row">
-            ${header(7, "learning", "onboarding")}
-            ${message(201, "Priya Raman", "11:02 AM", "Welcome! Start with the setup guide.", "#narrow/channel/7-learning/topic/onboarding")}
+            ${header(7, "engineering", "onboarding")}
+            ${message(201, "Priya Raman", "11:02 AM", "Welcome! Start with the setup guide.", "#narrow/channel/7-engineering/topic/onboarding")}
           </div>
           <div class="recipient_row">
             <div class="message_header message_header_private_message"><div class="message-header-contents">You and Tomás Vidal</div></div>
